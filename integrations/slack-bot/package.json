@@ -1,0 +1,14 @@
+{
+  "name": "elicit-slack-bot",
+  "version": "1.0.0",
+  "description": "Slack bot for searching papers and creating reports with the Elicit API",
+  "type": "module",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js"
+  },
+  "dependencies": {
+    "@slack/bolt": "^4.1.0",
+    "dotenv": "^16.4.0"
+  }
+}

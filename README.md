@@ -1,0 +1,33 @@
+# Elicit API Examples
+
+Code examples and integrations for the [Elicit API](https://docs.elicit.com). Search 125M+ academic papers and create AI-powered research reports.
+
+## Setup
+
+Get your API key in [account settings](https://elicit.com/settings), then:
+
+```bash
+export ELICIT_API_KEY="your-api-key"
+```
+
+## Examples
+
+Standalone scripts in three languages, each showing the same three operations: basic search, filtered search, and async report creation.
+
+| Directory | Language | Prerequisites |
+|-----------|----------|---------------|
+| [curl/](curl/) | Shell | `curl`, `jq` |
+| [javascript/](javascript/) | Node.js 18+ | None (native `fetch`) |
+| [python/](python/) | Python 3.7+ | `requests` |
+
+## Integrations
+
+| Directory | Description |
+|-----------|-------------|
+| [integrations/cli/](integrations/cli/) | Full-featured command-line tool (zero dependencies, Python stdlib only) |
+| [integrations/slack-bot/](integrations/slack-bot/) | Slack bot with `/elicit search` and `/elicit report` slash commands |
+| [integrations/claude-code-skill/](integrations/claude-code-skill/) | Natural-language research inside [Claude Code](https://docs.anthropic.com/en/docs/claude-code) |
+
+## API documentation
+
+Full docs: [docs.elicit.com](https://docs.elicit.com)
