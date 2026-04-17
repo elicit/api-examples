@@ -15,11 +15,26 @@ Use Elicit's research tools directly inside any [MCP](https://modelcontextprotoc
 
 ### Claude Desktop
 
+**Via the UI:**
+
 1. Click the icon next to your name and select **Settings**
 2. Select **Connectors**
 3. Click **Add custom connector**
 4. Enter `Elicit` for the name and `https://elicit.com/api/mcp` for the URL
 5. Optionally configure tool permissions
+
+**Or via config file** — add to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "elicit": {
+      "type": "url",
+      "url": "https://elicit.com/api/mcp"
+    }
+  }
+}
+```
 
 Claude will authenticate via OAuth in your browser when you first use an Elicit tool.
 
