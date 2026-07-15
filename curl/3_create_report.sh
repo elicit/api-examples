@@ -8,7 +8,7 @@
 set -e
 
 # Create
-RESPONSE=$(curl -s "https://elicit.com/api/v1/reports" \
+RESPONSE=$(curl -s "https://elicit.com/api/v2/sessions/reports" \
   -H "Authorization: Bearer ${ELICIT_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -17,18 +17,19 @@ RESPONSE=$(curl -s "https://elicit.com/api/v1/reports" \
     "maxExtractPapers": 10
   }')
 
-REPORT_ID=$(echo "$RESPONSE" | jq -r '.reportId')
+SESSION_ID=$(echo "$RESPONSE" | jq -r '.sessionId')
 echo "Report created: $(echo "$RESPONSE" | jq -r '.url')"
 
 # Poll (reports take 5-15 minutes)
 while sleep 30; do
-  REPORT=$(curl -s "https://elicit.com/api/v1/reports/${REPORT_ID}" \
+  REPORT=$(curl -s "https://elicit.com/api/v2/sessions/reports/${SESSION_ID}" \
     -H "Authorization: Bearer ${ELICIT_API_KEY}")
 
   STATUS=$(echo "$REPORT" | jq -r '.status')
   echo "Status: ${STATUS}"
 
-  [ "$STATUS" = "completed" ] || [ "$STATUS" = "failed" ] && break
+  # Stops on completed, failed, or pausedForInsufficientQuota (see 6_list_sessions.sh)
+  [ "$STATUS" = "processing" ] || break
 done
 
 echo "$REPORT" | jq .

@@ -4,7 +4,7 @@ import os
 import requests
 
 response = requests.post(
-    "https://elicit.com/api/v1/search",
+    "https://elicit.com/api/v2/search/papers",
     headers={"Authorization": f"Bearer {os.environ['ELICIT_API_KEY']}"},
     json={
         "query": "efficacy of cognitive behavioral therapy for insomnia",

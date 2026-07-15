@@ -39,6 +39,30 @@ Generate an AI-powered research report. Reports take 5-15 minutes — the script
 node 3_create_report.js
 ```
 
+### 4. Search clinical trials
+
+Search ClinicalTrials.gov with filters for phase, recruitment status, and posted results.
+
+```bash
+node 4_search_trials.js
+```
+
+### 5. Run a systematic review
+
+Screen papers against your criteria and extract data into columns, with exports for each stage.
+
+```bash
+node 5_systematic_review.js
+```
+
+### 6. List and resume sessions
+
+List your reports and reviews, and resume any that paused when the account ran out of quota.
+
+```bash
+node 6_list_sessions.js
+```
+
 ## Notes
 
 - These examples use top-level `await`, which requires ESM (`"type": "module"` in `package.json`) or the `--input-type=module` flag.

@@ -1,6 +1,6 @@
 // Search with filters: recent RCTs from top-quartile journals
 
-const response = await fetch("https://elicit.com/api/v1/search", {
+const response = await fetch("https://elicit.com/api/v2/search/papers", {
   method: "POST",
   headers: {
     Authorization: `Bearer ${process.env.ELICIT_API_KEY}`,

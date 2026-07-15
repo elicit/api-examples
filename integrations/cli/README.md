@@ -1,6 +1,6 @@
 # Elicit API — CLI
 
-A command-line tool for searching papers and creating reports from your terminal. No dependencies beyond the Python standard library.
+A command-line tool for searching papers and clinical trials and creating reports from your terminal. No dependencies beyond the Python standard library.
 
 ## Setup
 
@@ -26,6 +26,14 @@ python elicit.py search "CRISPR gene editing" --pubmed-only --max-results 10
 python elicit.py search "vaccine efficacy" --min-year 2020 --max-year 2024
 ```
 
+### Search clinical trials
+
+```bash
+python elicit.py trials "semaglutide for weight loss"
+python elicit.py trials "semaglutide for weight loss" --phase PHASE3 --has-results
+python elicit.py trials "CAR-T lymphoma" --recruitment-status RECRUITING
+```
+
 ### Create a report
 
 Reports take 5-15 minutes. The CLI polls and shows progress:
@@ -46,11 +54,22 @@ Control the scope:
 python elicit.py report "melatonin and sleep" --search-papers 100 --extract-papers 20
 ```
 
-### List reports
+### List sessions
+
+Lists your reports and systematic reviews, newest first:
 
 ```bash
-python elicit.py reports
-python elicit.py reports --status completed --limit 5
+python elicit.py sessions
+python elicit.py sessions --status completed --limit 5
+python elicit.py sessions --type systematicReview
+```
+
+### Resume a paused session
+
+If a report or review runs out of quota mid-run, its status becomes `pausedForInsufficientQuota`. Once quota is available again:
+
+```bash
+python elicit.py resume <session-id>
 ```
 
 ### Raw JSON output
@@ -64,6 +83,8 @@ python elicit.py report "melatonin and sleep" --json
 
 ## Available filters
 
+Paper search (`search`):
+
 | Flag | Description | Example |
 |------|-------------|---------|
 | `--min-year` | Earliest publication year | `--min-year 2020` |
@@ -71,3 +92,12 @@ python elicit.py report "melatonin and sleep" --json
 | `--type` | Study type | `--type RCT`, `--type Meta-analysis` |
 | `--pubmed-only` | Restrict to PubMed-indexed papers | `--pubmed-only` |
 | `--max-results` | Max papers to return | `--max-results 10` |
+
+Trial search (`trials`):
+
+| Flag | Description | Example |
+|------|-------------|---------|
+| `--phase` | Trial phase, repeatable | `--phase PHASE2 --phase PHASE3` |
+| `--recruitment-status` | Recruitment status, repeatable | `--recruitment-status RECRUITING` |
+| `--has-results` | Only trials with posted results | `--has-results` |
+| `--max-results` | Max trials to return | `--max-results 10` |

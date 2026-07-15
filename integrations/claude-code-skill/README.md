@@ -1,6 +1,6 @@
 # Elicit Research — Claude Code Skill
 
-Search 125M+ academic papers and generate research reports from inside [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Anthropic's CLI coding assistant.
+Search 138M+ academic papers and clinical trials and generate research reports from inside [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Anthropic's CLI coding assistant.
 
 Ask a research question in natural language and get results without leaving your terminal.
 
@@ -9,8 +9,10 @@ Ask a research question in natural language and get results without leaving your
 This skill teaches Claude Code how to use the [Elicit API](https://docs.elicit.com) so you can:
 
 - **Search papers** — Find relevant academic papers on any topic, with filters for year, study type, journal quartile, and more.
+- **Search clinical trials** — Query ClinicalTrials.gov by phase, recruitment status, and whether results have been posted.
 - **Create reports** — Generate structured literature reviews that synthesize findings across dozens of papers. Reports include summaries, evidence tables, and citations.
-- **List and retrieve reports** — Check on previously generated reports and pull their content into your session.
+- **Run systematic reviews** — Screen papers against your own criteria and extract data into columns, with CSV/XLSX exports at every stage.
+- **List and retrieve sessions** — Check on previously generated reports and reviews and pull their content into your session.
 
 ## Install
 
