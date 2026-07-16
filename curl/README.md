@@ -54,9 +54,9 @@ Screen papers against your criteria and extract data into columns, with exports 
 ./5_systematic_review.sh
 ```
 
-### 6. List and resume sessions
+### 6. List sessions
 
-List your reports and reviews, and resume any that paused when the account ran out of quota.
+List your reports and systematic reviews, newest first.
 
 ```bash
 ./6_list_sessions.sh
