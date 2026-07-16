@@ -8,7 +8,7 @@ api_key = os.environ["ELICIT_API_KEY"]
 
 # Create
 response = requests.post(
-    "https://elicit.com/api/v1/reports",
+    "https://elicit.com/api/v2/sessions/reports",
     headers={"Authorization": f"Bearer {api_key}"},
     json={
         "researchQuestion": "What is the evidence for melatonin supplementation improving sleep quality in adults?",
@@ -19,14 +19,14 @@ response = requests.post(
 response.raise_for_status()
 report = response.json()
 
-report_id = report["reportId"]
+session_id = report["sessionId"]
 print(f"Report created: {report['url']}")
 
 # Poll (reports take 5-15 minutes)
 while True:
     time.sleep(30)
     report = requests.get(
-        f"https://elicit.com/api/v1/reports/{report_id}",
+        f"https://elicit.com/api/v2/sessions/reports/{session_id}",
         headers={"Authorization": f"Bearer {api_key}"},
     ).json()
     print(f"Status: {report['status']}")
@@ -37,4 +37,8 @@ while True:
         break
     elif report["status"] == "failed":
         print(f"Report failed: {report.get('error')}")
+        break
+    elif report["status"] == "pausedForInsufficientQuota":
+        # out of quota mid-run — resume later, see 6_list_sessions.py
+        print(f"Report paused: {report['url']}")
         break

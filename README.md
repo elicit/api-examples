@@ -1,6 +1,6 @@
 # Elicit API Examples
 
-Code examples and integrations for the [Elicit API](https://docs.elicit.com). Search 125M+ academic papers and create AI-powered research reports.
+Code examples and integrations for the [Elicit API](https://docs.elicit.com). Search 138M+ academic papers and clinical trials, and create AI-powered research reports and systematic reviews.
 
 ## Setup
 
@@ -12,7 +12,7 @@ export ELICIT_API_KEY="your-api-key"
 
 ## Examples
 
-Standalone scripts in three languages, each showing the same three operations: basic search, filtered search, and async report creation.
+Standalone scripts in three languages, each covering the same six operations, from basic search through systematic reviews.
 
 | Directory | Language | Prerequisites |
 |-----------|----------|---------------|

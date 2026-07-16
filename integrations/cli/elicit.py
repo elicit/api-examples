@@ -2,7 +2,7 @@
 """
 Elicit API — Command-line interface
 
-Search 125M+ academic papers and create AI-powered research reports
+Search 138M+ academic papers and create AI-powered research reports
 from your terminal. No dependencies beyond the Python standard library.
 
 Setup:
@@ -11,8 +11,10 @@ Setup:
 Usage:
     python elicit.py search "effects of sleep deprivation on cognition"
     python elicit.py search "CBT for insomnia" --type RCT --min-year 2020
+    python elicit.py trials "semaglutide for weight loss" --phase PHASE3
     python elicit.py report "What is the evidence for melatonin improving sleep quality?"
-    python elicit.py reports --status completed --limit 5
+    python elicit.py sessions --status completed --limit 5
+    python elicit.py resume <session-id>
 
 Get your API key at https://elicit.com/settings
 """
@@ -26,7 +28,7 @@ import time
 import urllib.error
 import urllib.request
 
-BASE_URL = "https://elicit.com/api/v1"
+BASE_URL = "https://elicit.com/api/v2"
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -64,7 +66,9 @@ def api_request(method, path, body=None, query=None):
         # helpful than the generic HTTP status text.
         error_body = e.read().decode() if e.fp else ""
         try:
-            detail = json.loads(error_body).get("message", error_body)
+            # v2 errors look like {"error": {"code": ..., "message": ...}}
+            error = json.loads(error_body).get("error", {})
+            detail = error.get("message", error_body)
         except (json.JSONDecodeError, AttributeError):
             detail = error_body
         print(f"API error {e.code}: {detail}", file=sys.stderr)
@@ -146,16 +150,49 @@ def print_papers(papers):
     print(f"  {len(papers)} paper(s) returned.")
 
 
+def print_trials(trials):
+    if not trials:
+        print("No trials found.")
+        return
+
+    try:
+        term_width = os.get_terminal_size().columns
+    except OSError:
+        term_width = 100
+
+    for i, t in enumerate(trials, 1):
+        title = t.get("title") or "(untitled)"
+        header = f"  {i}. {title}"
+        print(f"\033[1m{truncate(header, term_width - 8)}\033[0m")
+
+        phases = "/".join(t.get("phase") or [])
+        meta_parts = [s for s in [t.get("nctId"), t.get("overallStatus"), phases, t.get("leadSponsor")] if s]
+        if meta_parts:
+            print(f"     {truncate('  |  '.join(meta_parts), term_width - 6)}")
+
+        summary = t.get("summary") or ""
+        if summary:
+            print(f"     \033[2m{truncate(summary, term_width - 6)}\033[0m")
+
+        if t.get("url"):
+            print(f"     {t['url']}")
+
+        print()
+
+    print(f"  {len(trials)} trial(s) returned.")
+
+
 def print_report_status(report, verbose=True):
     """Print a single report's status in a human-friendly way."""
     status = report.get("status", "unknown")
     # The list endpoint puts title at the top level; the detail endpoint nests it under result.
-    title = report.get("title") or report.get("result", {}).get("title") or report.get("reportId", "")
+    title = report.get("title") or report.get("result", {}).get("title") or report.get("sessionId", "")
     url = report.get("url", "")
 
     status_icons = {
         "completed": "\033[32m done \033[0m",
         "processing": "\033[33m running \033[0m",
+        "pausedForInsufficientQuota": "\033[33m paused \033[0m",
         "failed": "\033[31m failed \033[0m",
     }
     badge = status_icons.get(status, f" {status} ")
@@ -187,20 +224,20 @@ def print_report_status(report, verbose=True):
     print()
 
 
-def print_reports_list(reports):
-    if not reports:
-        print("No reports found.")
+def print_sessions_list(sessions):
+    if not sessions:
+        print("No sessions found.")
         return
-    for r in reports:
-        print_report_status(r, verbose=False)
-    print(f"  {len(reports)} report(s).")
+    for s in sessions:
+        print_report_status(s, verbose=False)
+    print(f"  {len(sessions)} session(s).")
 
 
 # ── Subcommands ──────────────────────────────────────────────────────────────
 
 
 def cmd_search(args):
-    """Search 125M+ academic papers."""
+    """Search 138M+ academic papers."""
     body = {"query": args.query}
 
     if args.max_results is not None:
@@ -219,13 +256,39 @@ def cmd_search(args):
     if filters:
         body["filters"] = filters
 
-    data = api_request("POST", "/search", body=body)
+    data = api_request("POST", "/search/papers", body=body)
 
     if args.json:
         print(json.dumps(data, indent=2))
     else:
         print()
         print_papers(data.get("papers", []))
+
+
+def cmd_trials(args):
+    """Search clinical trials from ClinicalTrials.gov."""
+    body = {"query": args.query}
+
+    if args.max_results is not None:
+        body["maxResults"] = args.max_results
+
+    trial_filters = {}
+    if args.phase:
+        trial_filters["phase"] = args.phase
+    if args.recruitment_status:
+        trial_filters["recruitmentStatus"] = args.recruitment_status
+    if args.has_results:
+        trial_filters["hasResults"] = True
+    if trial_filters:
+        body["trialFilters"] = trial_filters
+
+    data = api_request("POST", "/search/trials", body=body)
+
+    if args.json:
+        print(json.dumps(data, indent=2))
+    else:
+        print()
+        print_trials(data.get("trials", []))
 
 
 def cmd_report(args):
@@ -236,18 +299,18 @@ def cmd_report(args):
     if args.extract_papers is not None:
         body["maxExtractPapers"] = args.extract_papers
 
-    data = api_request("POST", "/reports", body=body)
-    report_id = data.get("reportId")
+    data = api_request("POST", "/sessions/reports", body=body)
+    session_id = data.get("sessionId")
     url = data.get("url", "")
 
     if args.no_wait:
         if args.json:
             print(json.dumps(data, indent=2))
         else:
-            print(f"\n  Report created: {report_id}")
+            print(f"\n  Report created: {session_id}")
             if url:
                 print(f"  View at: {url}")
-            print("  Poll status with:  python elicit.py reports")
+            print("  Poll status with:  python elicit.py sessions")
         return
 
     # Poll until the report completes or fails (timeout after 20 minutes).
@@ -258,7 +321,7 @@ def cmd_report(args):
     while elapsed < max_wait:
         time.sleep(poll_interval)
         elapsed += poll_interval
-        report = api_request("GET", f"/reports/{report_id}")
+        report = api_request("GET", f"/sessions/reports/{session_id}")
         status = report.get("status", "unknown")
 
         if status == "completed":
@@ -275,6 +338,11 @@ def cmd_report(args):
             else:
                 print_report_status(report)
             sys.exit(1)
+        elif status == "pausedForInsufficientQuota":
+            print(" paused.\n")
+            print("  The report ran out of quota. Once quota is available, resume it with:")
+            print(f"  python elicit.py resume {session_id}")
+            return
         else:
             print(".", end="", flush=True)
             # Back off gently so we don't hammer the API on long reports.
@@ -282,27 +350,37 @@ def cmd_report(args):
 
     print(f"\n\n  Report is still processing after {max_wait // 60} minutes.")
     print(f"  Check status at: {url}")
-    print(f"  Or run: python elicit.py reports")
+    print(f"  Or run: python elicit.py sessions")
 
 
-def cmd_reports(args):
-    """List your reports."""
+def cmd_sessions(args):
+    """List your reports and systematic reviews."""
     query = {}
     if args.limit is not None:
         query["limit"] = args.limit
     if args.status:
         query["status"] = args.status
+    if args.type:
+        query["type"] = args.type
 
-    data = api_request("GET", "/reports", query=query if query else None)
-
-    # The response may be a list directly or wrapped in an object.
-    reports = data if isinstance(data, list) else data.get("reports", data.get("items", []))
+    data = api_request("GET", "/sessions", query=query if query else None)
 
     if args.json:
         print(json.dumps(data, indent=2))
     else:
         print()
-        print_reports_list(reports)
+        print_sessions_list(data.get("sessions", []))
+
+
+def cmd_resume(args):
+    """Resume a session that was paused for insufficient quota."""
+    data = api_request("POST", f"/sessions/{args.session_id}/resume")
+
+    if args.json:
+        print(json.dumps(data, indent=2))
+    else:
+        print()
+        print_report_status(data, verbose=False)
 
 
 # ── CLI definition ───────────────────────────────────────────────────────────
@@ -311,7 +389,7 @@ def cmd_reports(args):
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="elicit",
-        description="Search 125M+ academic papers and create research reports from your terminal.",
+        description="Search 138M+ academic papers and create research reports from your terminal.",
         epilog="Get your API key at https://elicit.com/settings",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -321,7 +399,7 @@ def build_parser():
     sp_search = subparsers.add_parser(
         "search",
         help="Search academic papers",
-        description="Search 125M+ papers by keyword, topic, or research question.",
+        description="Search 138M+ papers by keyword, topic, or research question.",
     )
     sp_search.add_argument("query", help="Search query (e.g. 'CRISPR gene editing efficiency')")
     sp_search.add_argument("--max-results", type=int, metavar="N", help="Maximum papers to return")
@@ -335,6 +413,30 @@ def build_parser():
     sp_search.add_argument("--pubmed-only", action="store_true", help="Restrict to PubMed-indexed papers")
     sp_search.add_argument("--json", action="store_true", help="Output raw JSON instead of formatted table")
     sp_search.set_defaults(func=cmd_search)
+
+    # ── trials ───────────────────────────────────────────────────────────
+    sp_trials = subparsers.add_parser(
+        "trials",
+        help="Search clinical trials",
+        description="Search clinical trials from ClinicalTrials.gov.",
+    )
+    sp_trials.add_argument("query", help="Search query (e.g. 'semaglutide for weight loss')")
+    sp_trials.add_argument("--max-results", type=int, metavar="N", help="Maximum trials to return")
+    sp_trials.add_argument(
+        "--phase",
+        action="append",
+        metavar="PHASE",
+        help="Trial phase filter, repeatable (NA, EARLY_PHASE1, PHASE1, PHASE2, PHASE3, PHASE4)",
+    )
+    sp_trials.add_argument(
+        "--recruitment-status",
+        action="append",
+        metavar="STATUS",
+        help="Recruitment status filter, repeatable (e.g. RECRUITING, COMPLETED)",
+    )
+    sp_trials.add_argument("--has-results", action="store_true", help="Only trials with posted results")
+    sp_trials.add_argument("--json", action="store_true", help="Output raw JSON instead of formatted table")
+    sp_trials.set_defaults(func=cmd_trials)
 
     # ── report ───────────────────────────────────────────────────────────
     sp_report = subparsers.add_parser(
@@ -357,20 +459,35 @@ def build_parser():
     sp_report.add_argument("--json", action="store_true", help="Output raw JSON instead of formatted text")
     sp_report.set_defaults(func=cmd_report)
 
-    # ── reports (list) ───────────────────────────────────────────────────
-    sp_reports = subparsers.add_parser(
-        "reports",
-        help="List your reports",
-        description="List reports you've created via the API.",
+    # ── sessions (list) ──────────────────────────────────────────────────
+    sp_sessions = subparsers.add_parser(
+        "sessions",
+        help="List your reports and systematic reviews",
+        description="List reports and systematic reviews, newest first.",
     )
-    sp_reports.add_argument("--limit", type=int, metavar="N", help="Number of reports to return (default: 20)")
-    sp_reports.add_argument(
+    sp_sessions.add_argument("--limit", type=int, metavar="N", help="Number of sessions to return (default: 20)")
+    sp_sessions.add_argument(
         "--status",
         metavar="STATUS",
-        help="Filter by status (e.g. completed, processing, failed)",
+        help="Filter by status (processing, pausedForInsufficientQuota, completed, failed)",
     )
-    sp_reports.add_argument("--json", action="store_true", help="Output raw JSON instead of formatted table")
-    sp_reports.set_defaults(func=cmd_reports)
+    sp_sessions.add_argument(
+        "--type",
+        metavar="TYPE",
+        help="Filter by session type (report or systematicReview)",
+    )
+    sp_sessions.add_argument("--json", action="store_true", help="Output raw JSON instead of formatted table")
+    sp_sessions.set_defaults(func=cmd_sessions)
+
+    # ── resume ───────────────────────────────────────────────────────────
+    sp_resume = subparsers.add_parser(
+        "resume",
+        help="Resume a paused session",
+        description="Resume a report or review that was paused for insufficient quota.",
+    )
+    sp_resume.add_argument("session_id", help="Session ID from 'sessions' or report creation")
+    sp_resume.add_argument("--json", action="store_true", help="Output raw JSON instead of formatted text")
+    sp_resume.set_defaults(func=cmd_resume)
 
     return parser
 

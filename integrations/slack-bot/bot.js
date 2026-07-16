@@ -1,4 +1,4 @@
-// Slack bot that searches 125M+ academic papers and creates research reports
+// Slack bot that searches 138M+ academic papers and creates research reports
 // using the Elicit API. Exposes two slash commands:
 //   /elicit search <query>   — find relevant papers
 //   /elicit report <question> — generate a full research report
@@ -7,7 +7,7 @@ import "dotenv/config";
 import bolt from "@slack/bolt";
 const { App } = bolt;
 
-const ELICIT_BASE = "https://elicit.com/api/v1";
+const ELICIT_BASE = "https://elicit.com/api/v2";
 const ELICIT_API_KEY = process.env.ELICIT_API_KEY;
 const MAX_PAPERS = 5;
 const REPORT_POLL_INTERVAL_MS = 30_000;
@@ -36,21 +36,21 @@ async function elicitFetch(path, options = {}) {
 }
 
 async function searchPapers(query) {
-  return elicitFetch("/search", {
+  return elicitFetch("/search/papers", {
     method: "POST",
     body: JSON.stringify({ query, maxResults: MAX_PAPERS }),
   });
 }
 
 async function createReport(researchQuestion) {
-  return elicitFetch("/reports", {
+  return elicitFetch("/sessions/reports", {
     method: "POST",
     body: JSON.stringify({ researchQuestion }),
   });
 }
 
-async function getReport(reportId) {
-  return elicitFetch(`/reports/${reportId}`);
+async function getReport(sessionId) {
+  return elicitFetch(`/sessions/reports/${sessionId}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -191,6 +191,18 @@ function formatReportCompleteBlocks(researchQuestion, report) {
   return blocks;
 }
 
+function formatReportPausedBlocks(researchQuestion, url) {
+  return [
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `*Report paused:* _${escapeMarkdown(researchQuestion)}_\nThe account ran out of Elicit quota before the report finished. <${url}|Resume it on Elicit> once quota is available.`,
+      },
+    },
+  ];
+}
+
 function formatReportFailedBlocks(researchQuestion) {
   return [
     {
@@ -250,7 +262,7 @@ app.command("/elicit", async ({ command, ack, respond, client }) => {
     await respond({
       response_type: "ephemeral",
       text:
-        "Usage:\n• `/elicit search <query>` — search 125M+ academic papers\n• `/elicit report <research question>` — generate a research report",
+        "Usage:\n• `/elicit search <query>` — search 138M+ academic papers\n• `/elicit report <research question>` — generate a research report",
     });
   }
 });
@@ -307,18 +319,18 @@ async function handleReport(question, channelId, respond, client) {
   });
 
   // Poll in the background — the Slack command has already responded
-  pollReportUntilDone(report.reportId, question, channelId, initialMessage.ts, client)
+  pollReportUntilDone(report.sessionId, question, channelId, initialMessage.ts, client)
     .catch((err) => console.error("Report polling failed:", err));
 }
 
-async function pollReportUntilDone(reportId, question, channelId, messageTs, client) {
+async function pollReportUntilDone(sessionId, question, channelId, messageTs, client) {
   const deadline = Date.now() + REPORT_TIMEOUT_MS;
 
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, REPORT_POLL_INTERVAL_MS));
 
     try {
-      const report = await getReport(reportId);
+      const report = await getReport(sessionId);
 
       if (report.status === "completed") {
         await client.chat.update({
@@ -336,6 +348,16 @@ async function pollReportUntilDone(reportId, question, channelId, messageTs, cli
           ts: messageTs,
           blocks: formatReportFailedBlocks(question),
           text: `Report failed: ${question}`,
+        });
+        return;
+      }
+
+      if (report.status === "pausedForInsufficientQuota") {
+        await client.chat.update({
+          channel: channelId,
+          ts: messageTs,
+          blocks: formatReportPausedBlocks(question, report.url),
+          text: `Report paused: ${question}`,
         });
         return;
       }

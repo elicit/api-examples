@@ -1,15 +1,19 @@
 # Elicit MCP Server
 
-Use Elicit's research tools directly inside any [MCP](https://modelcontextprotocol.io/)-compatible AI assistant. Search 125M+ academic papers, create literature review reports, and retrieve results — all without leaving your conversation.
+Use Elicit's research tools directly inside any [MCP](https://modelcontextprotocol.io/)-compatible AI assistant. Search 138M+ academic papers and clinical trials, create literature review reports and systematic reviews, and retrieve results — all without leaving your conversation.
 
 ## Available tools
 
 | Tool | Description | Read-only |
 |------|-------------|-----------|
-| `search_papers` | Semantic search across 125M+ academic papers | Yes |
+| `search_papers` | Semantic search across 138M+ academic papers | Yes |
+| `search_trials` | Search clinical trials from ClinicalTrials.gov | Yes |
 | `create_report` | Create an AI-powered literature review report | No |
-| `list_reports` | List your existing reports | Yes |
 | `get_report` | Fetch a report's status, summary, and content | Yes |
+| `create_systematic_review` | Start a systematic review with search, screening, and extraction stages | No |
+| `get_systematic_review` | Fetch a review's status and stage exports | Yes |
+| `list_sessions` | List your reports and systematic reviews | Yes |
+| `resume_session` | Resume a session paused for insufficient quota | No |
 
 ## Setup
 
@@ -96,9 +100,9 @@ For deeper analysis, ask for a report. The assistant calls `create_report`, whic
 **Result:**
 ```json
 {
-  "reportId": "a1b2c3d4-...",
+  "sessionId": "a1b2c3d4-...",
   "status": "processing",
-  "url": "https://elicit.com/reports/a1b2c3d4-..."
+  "url": "https://elicit.com/review/a1b2c3d4-..."
 }
 ```
 
@@ -111,7 +115,7 @@ Once a report is ready, fetch the full summary and body.
 **Tool call (`get_report`):**
 ```json
 {
-  "reportId": "a1b2c3d4-...",
+  "sessionId": "a1b2c3d4-...",
   "includeReportBody": true
 }
 ```
@@ -138,11 +142,41 @@ Use filters to narrow results by study type, year range, journal quality, and mo
 }
 ```
 
-### Example 5: Browse and manage reports
+### Example 5: Run a systematic review
 
-List your recent reports, filter by status, and check which ones are done.
+For rigorous, staged reviews with explicit screening criteria and structured extraction.
 
-**Tool call (`list_reports`):**
+**You say:**
+> Run a systematic review of whether GLP-1 receptor agonists reduce MACE in adults with type 2 diabetes. Screen for human RCTs and extract the MACE hazard ratios.
+
+**Tool call (`create_systematic_review`):**
+```json
+{
+  "researchQuestion": "Do GLP-1 receptor agonists reduce MACE in adults with type 2 diabetes?",
+  "searches": [
+    { "query": "GLP-1 receptor agonist cardiovascular outcomes", "maxResults": 200 }
+  ],
+  "abstractScreening": {
+    "criteria": [
+      { "name": "Human RCT", "instructions": "The study must be a randomized controlled trial in human adults." }
+    ]
+  },
+  "extraction": {
+    "questions": [
+      { "name": "MACE hazard ratio", "instructions": "Extract the hazard ratio and 95% CI for MACE." }
+    ]
+  },
+  "generateReport": true
+}
+```
+
+**Result:** A session ID to poll with `get_systematic_review`. When finished, each stage exposes CSV/XLSX exports, and the report adds PDF, DOCX, and bibliography downloads.
+
+### Example 6: Browse and manage sessions
+
+List your recent reports and reviews, filter by status, and check which ones are done.
+
+**Tool call (`list_sessions`):**
 ```json
 {
   "limit": 10,
@@ -150,18 +184,20 @@ List your recent reports, filter by status, and check which ones are done.
 }
 ```
 
-**Result:** A paginated list of reports with IDs, titles, statuses, creation dates, and URLs.
+**Result:** A paginated list of sessions with IDs, types, titles, statuses, creation dates, and URLs. If a session shows `pausedForInsufficientQuota`, `resume_session` picks it back up once quota is available.
 
 ## Tool reference
 
 ### search_papers
 
-Search Elicit's corpus of 125M+ academic papers using natural language.
+Search Elicit's corpus of 138M+ academic papers using natural language.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `query` | string | Yes | Natural language search query (1-2000 chars) |
-| `maxResults` | integer | No | Number of results to return (1-5000, default 10) |
+| `maxResults` | integer | No | Number of results to return (1-10000, default 10) |
+| `corpus` | string | No | `"elicit"` (default, full index) or `"pubmed"` |
+| `searchMode` | string | No | `"semantic"` (default) or `"keyword"` for Lucene-style queries; keyword mode cannot be combined with `filters` |
 | `filters.minYear` | integer | No | Minimum publication year |
 | `filters.maxYear` | integer | No | Maximum publication year |
 | `filters.typeTags` | string[] | No | Study types: `"Review"`, `"Meta-Analysis"`, `"Systematic Review"`, `"RCT"`, `"Longitudinal"` |
@@ -172,36 +208,84 @@ Search Elicit's corpus of 125M+ academic papers using natural language.
 | `filters.pubmedOnly` | boolean | No | Restrict to PubMed-indexed papers |
 | `filters.retracted` | string | No | `"exclude_retracted"` (default), `"include_retracted"`, or `"only_retracted"` |
 
+### search_trials
+
+Search clinical trials from ClinicalTrials.gov.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `query` | string | Yes | Natural language search query (1-2000 chars) |
+| `maxResults` | integer | No | Number of results to return (1-10000, default 10) |
+| `searchMode` | string | No | `"semantic"` (default) or `"keyword"` |
+| `trialFilters.phase` | string[] | No | `"NA"`, `"EARLY_PHASE1"`, `"PHASE1"`, `"PHASE2"`, `"PHASE3"`, `"PHASE4"` |
+| `trialFilters.recruitmentStatus` | string[] | No | e.g. `"RECRUITING"`, `"COMPLETED"`, `"TERMINATED"` |
+| `trialFilters.hasResults` | boolean | No | Only trials with posted results |
+
 ### create_report
 
-Create a structured literature review report. Asynchronous — returns immediately with a report ID.
+Create a structured literature review report. Asynchronous — returns immediately with a session ID.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `researchQuestion` | string | Yes | The research question (1-2000 chars) |
-| `maxSearchPapers` | integer | No | Papers to search (1-5000, default 50) |
-| `maxExtractPapers` | integer | No | Papers to include in the report (1-500, default 10) |
+| `title` | string | No | Custom report title (auto-generated if omitted) |
+| `maxSearchPapers` | integer | No | Papers to search (1-1000, default 50) |
+| `maxExtractPapers` | integer | No | Papers to include in the report (1-80, default 10) |
 | `isPublic` | boolean | No | Make report publicly accessible (default false) |
 
-### list_reports
+### get_report
 
-List the authenticated user's reports.
+Fetch a single report by session ID.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `sessionId` | string | Yes | The report's session UUID |
+| `includeReportBody` | boolean | No | Include the full markdown report body (default false) |
+
+### create_systematic_review
+
+Start a systematic review with configurable search, screening, extraction, and report stages. Only `researchQuestion` is required — with no `searches`, Elicit runs a semantic search on the question itself.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `researchQuestion` | string | Yes | The research question (1-2000 chars) |
+| `title` | string | No | Custom review title |
+| `protocolDetails` | string | No | Free-form PICO/methodology context used when Elicit generates criteria or the report |
+| `searches` | object[] | No | Up to 20 searches: `query` (required), `corpus` (`elicit`/`pubmed`/`clinical_trials`), `searchMode`, `maxResults` |
+| `abstractScreening` | object | No | `criteria` (list of `{name, instructions}`) and/or `generate: true` |
+| `fulltextScreening` | object | No | `criteria` and/or `reuseAbstractCriteria: true`; requires `abstractScreening` |
+| `extraction` | object | No | `questions` (list of `{name, instructions, choices?}`), `generate`, `useFigures` |
+| `generateReport` | boolean | No | Generate a final report (requires `extraction`, default false) |
+| `isPublic` | boolean | No | Make the review publicly accessible (default false) |
+
+### get_systematic_review
+
+Fetch a systematic review by session ID. Returns status, execution stage, per-stage CSV/XLSX export URLs, and report downloads when finished.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `sessionId` | string | Yes | The review's session UUID |
+| `includeReportBody` | boolean | No | Include the full report markdown (default false) |
+
+### list_sessions
+
+List the authenticated user's reports and systematic reviews in one feed, newest first.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `limit` | integer | No | Results per page (1-100, default 20) |
 | `cursor` | string | No | Pagination cursor from a previous response |
+| `type` | string | No | Filter by `"report"` or `"systematicReview"` |
 | `source` | string | No | Filter by `"api"` or `"user"` |
-| `status` | string | No | Filter by `"processing"`, `"completed"`, `"failed"`, or `"unknown"` |
+| `status` | string | No | Filter by `"processing"`, `"pausedForInsufficientQuota"`, `"completed"`, `"failed"`, or `"unknown"` |
 
-### get_report
+### resume_session
 
-Fetch a single report by ID.
+Resume a report or review that was paused because the account exceeded its usage limit. Fails while the account is still over its limit.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `reportId` | string | Yes | The report's UUID |
-| `includeReportBody` | boolean | No | Include the full markdown report body (default false) |
+| `sessionId` | string | Yes | The paused session's UUID |
 
 ## Requirements
 

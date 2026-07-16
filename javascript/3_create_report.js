@@ -3,7 +3,7 @@
 const apiKey = process.env.ELICIT_API_KEY;
 
 // Create
-const createResponse = await fetch("https://elicit.com/api/v1/reports", {
+const createResponse = await fetch("https://elicit.com/api/v2/sessions/reports", {
   method: "POST",
   headers: {
     Authorization: `Bearer ${apiKey}`,
@@ -16,13 +16,13 @@ const createResponse = await fetch("https://elicit.com/api/v1/reports", {
   }),
 });
 
-const { reportId, url } = await createResponse.json();
+const { sessionId, url } = await createResponse.json();
 console.log(`Report created: ${url}`);
 
 // Poll (reports take 5-15 minutes)
 while (true) {
   await new Promise((r) => setTimeout(r, 30_000));
-  const resp = await fetch(`https://elicit.com/api/v1/reports/${reportId}`, {
+  const resp = await fetch(`https://elicit.com/api/v2/sessions/reports/${sessionId}`, {
     headers: { Authorization: `Bearer ${apiKey}` },
   });
   const report = await resp.json();
@@ -34,6 +34,10 @@ while (true) {
     break;
   } else if (report.status === "failed") {
     console.error("Report failed:", report.error);
+    break;
+  } else if (report.status === "pausedForInsufficientQuota") {
+    // out of quota mid-run — resume later, see 6_list_sessions.js
+    console.log(`Report paused: ${report.url}`);
     break;
   }
 }

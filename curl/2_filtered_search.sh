@@ -5,7 +5,7 @@
 #   export ELICIT_API_KEY="your-api-key"
 #   ./2_filtered_search.sh
 
-curl -s "https://elicit.com/api/v1/search" \
+curl -s "https://elicit.com/api/v2/search/papers" \
   -H "Authorization: Bearer ${ELICIT_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{

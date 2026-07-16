@@ -38,12 +38,36 @@ Generate an AI-powered research report. Reports take 5-15 minutes — the script
 ./3_create_report.sh
 ```
 
+### 4. Search clinical trials
+
+Search ClinicalTrials.gov with filters for phase, recruitment status, and posted results.
+
+```bash
+./4_search_trials.sh
+```
+
+### 5. Run a systematic review
+
+Screen papers against your criteria and extract data into columns, with exports for each stage.
+
+```bash
+./5_systematic_review.sh
+```
+
+### 6. List sessions
+
+List your reports and systematic reviews, newest first.
+
+```bash
+./6_list_sessions.sh
+```
+
 ## Adapting these examples
 
 These scripts hardcode their queries for simplicity. To use your own:
 
 ```bash
-curl -s "https://elicit.com/api/v1/search" \
+curl -s "https://elicit.com/api/v2/search/papers" \
   -H "Authorization: Bearer ${ELICIT_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
