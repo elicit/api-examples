@@ -1,19 +1,24 @@
 # Elicit MCP Server
 
-Use Elicit's research tools directly inside any [MCP](https://modelcontextprotocol.io/)-compatible AI assistant. Search 138M+ academic papers and clinical trials, create literature review reports and systematic reviews, and retrieve results — all without leaving your conversation.
+Use Elicit's research tools directly inside any [MCP](https://modelcontextprotocol.io/)-compatible AI assistant. Search 138M+ academic papers and clinical trials, create literature review reports and systematic reviews, run Research Agent sessions, and work with your library and projects — all without leaving your conversation.
 
-## Available tools
+## What you can do
 
-| Tool | Description | Read-only |
-|------|-------------|-----------|
-| `search_papers` | Semantic search across 138M+ academic papers | Yes |
-| `search_trials` | Search clinical trials from ClinicalTrials.gov | Yes |
-| `create_report` | Create an AI-powered literature review report | No |
-| `get_report` | Fetch a report's status, summary, and content | Yes |
-| `create_systematic_review` | Start a systematic review with search, screening, and extraction stages | No |
-| `get_systematic_review` | Fetch a review's status and stage exports | Yes |
-| `list_sessions` | List your reports and systematic reviews | Yes |
-| `resume_session` | Resume a session paused for insufficient quota | No |
+The server's tools fall into the groups below. Less-used actions are grouped into one tool per resource that takes a `method` argument, for example `project_file_read` with `method: "list"`. Older per-action tool names keep working but are no longer listed.
+
+For the full, always-current list of tools, `method` values, and access levels, see the MCP tool reference at [docs.elicit.com](https://docs.elicit.com).
+
+| Group | What it covers | Main tools |
+|-------|----------------|------------|
+| Search | Academic papers (Elicit corpus or PubMed) and clinical trials | `search_papers`, `search_trials` |
+| Reports and systematic reviews | Start asynchronous reports and staged systematic reviews, fetch results, list and resume sessions | `create_report`, `get_report`, `create_systematic_review`, `get_systematic_review`, `list_sessions`, `resume_session` |
+| Research Agent sessions | Open-ended or multi-step research with follow-ups | `create_agent_session`, `send_agent_session_message`, `get_agent_session`, `get_agent_session_events`, `stop_agent_session` |
+| Research Agent outputs | Artifacts, delivered outputs, and cited sources from a session | `get_agent_session_artifacts`, `get_agent_session_artifact_content`, `download_agent_session_artifact`, `get_agent_session_sources` |
+| Library | Search and save sources, manage collections, import PDFs | `search_library`, `get_library_source`, `save_library_sources`, `library_collection_read` (`list`, `get`), `library_collection_write` (`create`, `add_sources`), `import_library_files` |
+| Projects and project files | Create and list projects, read a project's summary, manage its context files | `create_project`, `list_projects`, `get_project_summary`, `stage_file_upload`, `project_file_read` (`list`, `read`, `download`), `add_project_file`, `delete_project_file` |
+| Sharing | Share or rename Research Agent sessions, reports, and systematic reviews | `session_sharing_write` (`share`, `revoke`, `set_link_sharing`), `list_session_shares`, `rename_session` |
+| Routines (accounts with routines enabled) | Create, run, and manage routines | `routine_read` (`list`, `get`, `list_runs`), `routine_write` (`create`, `update`, `pause`, `resume`, `restore`, `run`), `archive_routine` |
+| Usage and quota | Check usage for the current billing period, resume sessions paused for quota | `get_usage`, `resume_session` |
 
 ## Setup
 
@@ -49,6 +54,12 @@ claude mcp add --transport http elicit https://elicit.com/api/mcp
 ```
 
 Then inside Claude Code, run `/mcp`, select the `elicit` server, and choose **Authenticate**. This opens a browser for OAuth login.
+
+### ChatGPT
+
+Elicit is available as a [ChatGPT plugin](https://openai.com/business/plugins/elicit/). Using it requires an Elicit plan with API access (Pro or above).
+
+OpenAI rescans the Elicit server to pick up tool changes, so new or updated tools can take a while to appear in ChatGPT.
 
 ### Other MCP clients
 
@@ -174,7 +185,7 @@ For rigorous, staged reviews with explicit screening criteria and structured ext
 
 ### Example 6: Browse and manage sessions
 
-List your recent reports and reviews, filter by status, and check which ones are done.
+List your recent reports, reviews, and Research Agent sessions, filter by status, and check which ones are done.
 
 **Tool call (`list_sessions`):**
 ```json
@@ -187,6 +198,8 @@ List your recent reports and reviews, filter by status, and check which ones are
 **Result:** A paginated list of sessions with IDs, types, titles, statuses, creation dates, and URLs. If a session shows `pausedForInsufficientQuota`, `resume_session` picks it back up once quota is available.
 
 ## Tool reference
+
+The MCP tool reference at [docs.elicit.com](https://docs.elicit.com) is generated from the server's tool definitions and lists every tool, its `method` values, and its access level. The parameters below cover the tools used in the examples above.
 
 ### search_papers
 
@@ -269,13 +282,13 @@ Fetch a systematic review by session ID. Returns status, execution stage, per-st
 
 ### list_sessions
 
-List the authenticated user's reports and systematic reviews in one feed, newest first.
+List the authenticated user's accessible research sessions (reports, systematic reviews, and Research Agent sessions) in one feed, newest first.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `limit` | integer | No | Results per page (1-100, default 20) |
 | `cursor` | string | No | Pagination cursor from a previous response |
-| `type` | string | No | Filter by `"report"` or `"systematicReview"` |
+| `type` | string | No | Filter by `"report"`, `"systematicReview"`, or `"agent"` |
 | `source` | string | No | Filter by `"api"` or `"user"` |
 | `status` | string | No | Filter by `"processing"`, `"pausedForInsufficientQuota"`, `"completed"`, `"failed"`, or `"unknown"` |
 
@@ -290,7 +303,7 @@ Resume a report or review that was paused because the account exceeded its usage
 ## Requirements
 
 - An Elicit account on Pro plan or above
-- An MCP-compatible client (Claude Desktop, Claude Code, etc.)
+- An MCP-compatible client (Claude Desktop, Claude Code, ChatGPT, etc.)
 
 ## API documentation
 
