@@ -27,7 +27,7 @@ Standalone scripts in three languages, each covering the same six operations, fr
 | [integrations/cli/](integrations/cli/) | Full-featured command-line tool (zero dependencies, Python stdlib only) |
 | [integrations/slack-bot/](integrations/slack-bot/) | Slack bot with `/elicit search` and `/elicit report` slash commands |
 | [integrations/claude-code-skill/](integrations/claude-code-skill/) | Natural-language research inside [Claude Code](https://docs.anthropic.com/en/docs/claude-code) |
-| [integrations/mcp/](integrations/mcp/) | MCP server for Claude Desktop, Claude Code, and other MCP clients |
+| [integrations/mcp/](integrations/mcp/) | MCP server for Claude Desktop, Claude Code, ChatGPT, and other MCP clients |
 
 ## API documentation
 
