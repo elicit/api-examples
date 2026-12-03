@@ -66,7 +66,8 @@ ChatGPT uses Elicit when it's relevant to your request. To call it directly, men
 1. Open the [Admin Console](https://admin.openai.com/) and select the ChatGPT workspace
 2. Open **Plugins** and select **Elicit**
 3. Set it to **Available for installation**, or **Installed for workspace** to install it for everyone
-4. On Enterprise and Edu, optionally limit access to specific roles
+4. In the plugin's **Apps** section, make sure the included Elicit app is enabled (select **Enable** if shown). Installing the plugin and access to its app are separate settings, so members can't use Elicit until the app is enabled too
+5. On Enterprise and Edu, if you use role-based access, give the same roles access to both the plugin and its Elicit app
 
 Each member then connects their own Elicit account. If Elicit shows **Disabled by admin**, ask your workspace admin to enable it.
 
