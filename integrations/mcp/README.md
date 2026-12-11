@@ -1,6 +1,6 @@
 # Elicit MCP Server
 
-Use Elicit's research tools directly inside any [MCP](https://modelcontextprotocol.io/)-compatible AI assistant. Search 138M+ academic papers and clinical trials, create literature review reports and systematic reviews, and retrieve results — all without leaving your conversation.
+Use Elicit's research tools directly inside Claude, ChatGPT, or any other [MCP](https://modelcontextprotocol.io/)-compatible AI assistant. Search 138M+ academic papers and clinical trials, create literature review reports and systematic reviews, and retrieve results — all without leaving your conversation.
 
 ## Available tools
 
@@ -49,6 +49,31 @@ claude mcp add --transport http elicit https://elicit.com/api/mcp
 ```
 
 Then inside Claude Code, run `/mcp`, select the `elicit` server, and choose **Authenticate**. This opens a browser for OAuth login.
+
+### ChatGPT
+
+Elicit is available as a plugin in ChatGPT's plugin directory.
+
+1. In ChatGPT, open **Plugins** in the sidebar (or go straight to the [Elicit plugin](https://chatgpt.com/plugins/plugin_asdk_app_69fcf53d4d8481919b65501a96bbed02))
+2. Search for **Elicit** and select it
+3. Select **Install plugin**
+4. When prompted, select **Connect** and sign in to your Elicit account
+
+ChatGPT uses Elicit when it's relevant to your request. To call it directly, mention it with `@Elicit` or pick it from **Plugins** in the composer.
+
+**ChatGPT Business, Enterprise, and Edu:** workspace settings control which plugins members can use. Enterprise and Edu workspaces disable new plugins by default, so a workspace admin has to enable Elicit first:
+
+1. Open the [Admin Console](https://admin.openai.com/) and select the ChatGPT workspace
+2. Open **Plugins** and select **Elicit**
+3. Set it to **Available for installation**, or **Installed for workspace** to install it for everyone
+4. In the plugin's **Apps** section, make sure the included Elicit app is enabled (select **Enable** if shown). Installing the plugin and access to its app are separate settings, so members can't use Elicit until the app is enabled too
+5. On Enterprise and Edu, if you use role-based access, give the same roles access to both the plugin and its Elicit app
+
+Each member then connects their own Elicit account. If Elicit shows **Disabled by admin**, ask your workspace admin to enable it.
+
+If the Elicit plugin isn't available to your workspace, an admin can add Elicit as a custom MCP server instead: in **Plugins**, select **+** > **Add custom MCP server**, enter `https://elicit.com/api/mcp` as the URL, choose OAuth authentication, then publish it for the workspace.
+
+Tool updates can take a little longer to reach ChatGPT than other clients, because OpenAI runs automated checks before publishing them.
 
 ### Other MCP clients
 
