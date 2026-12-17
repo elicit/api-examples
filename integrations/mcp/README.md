@@ -11,12 +11,13 @@ For the full, always-current list of tools, `method` values, and access levels, 
 | Group | What it covers | Main tools |
 |-------|----------------|------------|
 | Search | Academic papers (Elicit corpus or PubMed) and clinical trials | `search_papers`, `search_trials` |
-| Reports and systematic reviews | Start asynchronous reports and staged systematic reviews, fetch results, list and resume sessions | `create_report`, `get_report`, `create_systematic_review`, `get_systematic_review`, `list_sessions`, `resume_session` |
+| Reports and systematic reviews | Start asynchronous reports and staged systematic reviews, fetch results, recheck full-text rights for a review's papers, list and resume sessions | `create_report`, `get_report`, `create_systematic_review`, `get_systematic_review`, `recheck_full_text_rights`, `list_sessions`, `resume_session` |
 | Research Agent sessions | Open-ended or multi-step research with follow-ups | `create_agent_session`, `send_agent_session_message`, `get_agent_session`, `get_agent_session_events`, `stop_agent_session` |
+| Research Agent skills and context | Attach built-in or custom skills to a session, and read or change what the agent knows about you and your team | `list_skills`, `create_skill`, `get_agent_context`, `update_agent_context` |
 | Research Agent outputs | Artifacts, delivered outputs, and cited sources from a session | `get_agent_session_artifacts`, `get_agent_session_artifact_content`, `download_agent_session_artifact`, `get_agent_session_sources` |
 | Library | Search and save sources, manage collections, import PDFs | `search_library`, `get_library_source`, `save_library_sources`, `library_collection_read` (`list`, `get`), `library_collection_write` (`create`, `add_sources`), `import_library_files` |
 | Projects and project files | Create and list projects, read a project's summary, manage its context files | `create_project`, `list_projects`, `get_project_summary`, `stage_file_upload`, `project_file_read` (`list`, `read`, `download`), `add_project_file`, `delete_project_file` |
-| Sharing | Share or rename Research Agent sessions, reports, and systematic reviews | `session_sharing_write` (`share`, `revoke`, `set_link_sharing`), `list_session_shares`, `rename_session` |
+| Sharing | Share or rename Research Agent sessions, reports, and systematic reviews; share projects with people or your organization | `session_sharing_write` (`share`, `revoke`, `set_link_sharing`), `list_session_shares`, `rename_session`, `list_project_shares`, `create_project_share`, `delete_project_share`, `set_project_organization_share` |
 | Routines (accounts with routines enabled) | Create, run, and manage routines | `routine_read` (`list`, `get`, `list_runs`), `routine_write` (`create`, `update`, `pause`, `resume`, `restore`, `run`), `archive_routine` |
 | Usage and quota | Check usage for the current billing period, resume sessions paused for quota | `get_usage`, `resume_session` |
 
