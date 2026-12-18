@@ -6,7 +6,7 @@ Use Elicit's research tools directly inside Claude, ChatGPT, or any other [MCP](
 
 The server's tools fall into the groups below. Less-used actions are grouped into one tool per resource that takes a `method` argument, for example `project_file_read` with `method: "list"`. Older per-action tool names keep working but are no longer listed.
 
-For the full, always-current list of tools, `method` values, and access levels, see the MCP tool reference at [docs.elicit.com](https://docs.elicit.com).
+For the full, always-current list of tools, `method` values, and access levels, see the [MCP tool reference](https://docs.elicit.com/#description/mcp-tool-reference) on docs.elicit.com.
 
 | Group | What it covers | Main tools |
 |-------|----------------|------------|
@@ -219,7 +219,7 @@ List your recent reports, reviews, and Research Agent sessions, filter by status
 
 ## Tool reference
 
-The MCP tool reference at [docs.elicit.com](https://docs.elicit.com) is generated from the server's tool definitions and lists every tool, its `method` values, and its access level. The parameters below cover the tools used in the examples above.
+The [MCP tool reference](https://docs.elicit.com/#description/mcp-tool-reference) on docs.elicit.com is generated from the server's tool definitions and lists every tool, its `method` values, and its access level. The parameters below cover the tools used in the examples above.
 
 ### search_papers
 
